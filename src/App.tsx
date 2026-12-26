@@ -431,27 +431,36 @@ export default function App() {
   const loadState = async () => {
     try {
       setLoading(true);
+      // Probe optional Express backend only in dev mode or when explicitly opted in (?api=1)
+      // so static deployments never emit a 404 /api/state network error.
+      const shouldProbeBackend =
+        typeof window !== 'undefined' &&
+        (import.meta.env.DEV || window.location.search.includes('api=1'));
       const controller = new AbortController();
       const timeout = setTimeout(() => controller.abort(), 1500);
       try {
-        const res = await fetch('/api/state', { signal: controller.signal });
-        clearTimeout(timeout);
-        if (res.ok) {
-          const data = await res.json();
-          if (data.success) {
-            setBackendAvailable(true);
-            setState(data);
-            setRuntimeLedger(toLedgerFromAppState(data));
-            syncFormFieldsFromState(data);
-            const check = await verify_audit_chain(
-              (data.auditEvents || []).map((ev: AuditEvent) => ({
-                ...ev,
-                businessId: data.business.id,
-              }))
-            );
-            setAuditVerification(check);
-            return;
+        if (shouldProbeBackend) {
+          const res = await fetch('/api/state', { signal: controller.signal });
+          clearTimeout(timeout);
+          if (res.ok) {
+            const data = await res.json();
+            if (data.success) {
+              setBackendAvailable(true);
+              setState(data);
+              setRuntimeLedger(toLedgerFromAppState(data));
+              syncFormFieldsFromState(data);
+              const check = await verify_audit_chain(
+                (data.auditEvents || []).map((ev: AuditEvent) => ({
+                  ...ev,
+                  businessId: data.business.id,
+                }))
+              );
+              setAuditVerification(check);
+              return;
+            }
           }
+        } else {
+          clearTimeout(timeout);
         }
       } catch {
         clearTimeout(timeout);
@@ -1107,42 +1116,52 @@ export default function App() {
       {/* Header Container */}
       <header className="w-full max-w-lg px-4 pt-3 pb-2 space-y-2 border-b border-slate-800 bg-slate-900/60 sticky top-0 z-40 backdrop-blur-md">
         <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center">
+          <div className="flex items-center gap-2 min-w-0">
+            <div className="w-8 h-8 rounded-lg bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center shrink-0">
               <Shield className="w-4 h-4 text-emerald-400" />
             </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h1 className="text-sm font-bold tracking-tight text-white">{state?.business.name}</h1>
-                <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+            <div className="min-w-0">
+              <div className="flex items-center gap-1.5 min-w-0">
+                <h1 className="text-sm font-bold tracking-tight text-white truncate">
+                  {state?.business.name}
+                </h1>
+                <span className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 whitespace-nowrap shrink-0">
                   Trust Runtime
                 </span>
               </div>
-              <p className="text-[11px] text-slate-400 truncate max-w-[240px]">
+              <p className="text-[11px] text-slate-400 truncate max-w-[230px]">
                 {tx?.title || 'Solar & Inverter Installation'}
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-1.5 shrink-0">
             <button
               onClick={() =>
                 setActiveTab(activeTab === 'PILOT_VALIDATION' ? 'ENQUIRY' : 'PILOT_VALIDATION')
               }
               title="Open secondary Compliance / Pilot Spec view"
-              className={`px-2 py-1.5 rounded-lg text-[10px] font-mono border transition-colors ${
+              className={`px-2 py-1.5 rounded-lg text-[10px] font-mono border whitespace-nowrap transition-colors ${
                 activeTab === 'PILOT_VALIDATION'
                   ? 'bg-amber-500/20 border-amber-500/40 text-amber-300'
                   : 'bg-slate-800 hover:bg-slate-700 border-slate-700 text-slate-300'
               }`}
             >
-              {activeTab === 'PILOT_VALIDATION' ? '← Back to Flow' : 'Compliance / Pilot Spec'}
+              {activeTab === 'PILOT_VALIDATION' ? '← Flow' : 'Pilot Spec'}
+            </button>
+            <button
+              onClick={handleResetDemo}
+              disabled={actionLoading}
+              title="Reset demo state"
+              className="px-2 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[10px] font-mono text-slate-300 whitespace-nowrap transition-colors"
+            >
+              Reset
             </button>
             <button
               onClick={loadState}
               disabled={actionLoading}
               title="Refresh ledger state"
-              className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 transition-colors"
+              className="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 transition-colors shrink-0"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${actionLoading ? 'animate-spin' : ''}`} />
             </button>
@@ -2039,8 +2058,17 @@ export default function App() {
                   )}
                 </div>
               ) : (
-                <div className="p-3 bg-slate-950 rounded-xl border border-slate-800 text-center text-xs text-slate-400">
-                  No payment obligations yet. Accept Offer v{offer?.versionNumber} in the Customer View tab to generate obligations.
+                <div className="p-3 bg-slate-950 rounded-xl border border-slate-800 text-center space-y-2 text-xs text-slate-400">
+                  <p>
+                    No payment obligations yet. Accept Offer v{offer?.versionNumber} in the{' '}
+                    <span className="text-slate-200 font-semibold">Portal</span> tab to generate obligations.
+                  </p>
+                  <button
+                    onClick={() => setActiveTab('CUSTOMER_VIEW')}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-semibold transition-colors"
+                  >
+                    Go to Portal <ArrowRight className="w-3.5 h-3.5" />
+                  </button>
                 </div>
               )}
 
