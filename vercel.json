@@ -24,7 +24,11 @@
   ],
   "rewrites": [
     {
-      "source": "/((?!\\.well-known/|runtime\\.js|assets/).*)",
+      "source": "/favicon.ico",
+      "destination": "/favicon.svg"
+    },
+    {
+      "source": "/((?!\\.well-known/|runtime\\.js|assets/|favicon\\.svg|favicon\\.ico).*)",
       "destination": "/index.html"
     }
   ]
