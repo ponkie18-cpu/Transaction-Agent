@@ -1,0 +1,1 @@
+{"success":true,"scenario":"Audit Log Tamper Detection","tamperDetected":true,"tamperedDetails":"Hash tampering detected at event aud_1792328740460_3q61g: content has been modified. Expected f431fc951278b69383dcc35554c94540003490f93e2ac647fa2a61fd7eb1d1ed, found 34391757e6486bdb891a2fdb8ba285ea5e03b0483c24b8f605f96d1f72729559.","restoredValid":true}

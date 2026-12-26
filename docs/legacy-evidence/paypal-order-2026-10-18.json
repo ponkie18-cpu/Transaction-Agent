@@ -1,0 +1,1 @@
+{"success":true,"scenario":"PayPal Sandbox Order Creation","result":{"paymentAttemptId":"att_pp_order_1792328738611","reference":"pp_order_obl_wrong_amount_1792294005100_1792328737299","checkoutUrl":"https://www.sandbox.paypal.com/checkoutnow?token=578120546J6727625","gateway":"PAYPAL_ORDERS","mode":"REAL_PROVIDER_SANDBOX"}}

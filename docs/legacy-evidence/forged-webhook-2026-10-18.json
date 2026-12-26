@@ -1,0 +1,1 @@
+{"success":true,"scenario":"Forged Webhook HMAC Rejection","rejected":true,"errorMessage":"INVALID_PAYSTACK_WEBHOOK_SIGNATURE: Cryptographic signature mismatch"}

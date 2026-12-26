@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Transaction Trust Agent — Browser-Native Settlement Boundary &amp; Audit Agent</title>
+    <meta name="description" content="Open, browser-native settlement boundary, versioned offer digest, Web Crypto SHA-256 audit chain, and POPIA privacy agent. Optional Express backend adapter available for live payment webhooks." />
+    <meta property="og:title" content="Transaction Trust Agent — Browser-Native Settlement Boundary &amp; Audit Agent" />
+    <meta property="og:description" content="Open, browser-native settlement boundary, versioned offer digest, Web Crypto SHA-256 audit chain, and POPIA privacy agent. Optional Express backend adapter available for live payment webhooks." />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="agent-card" type="application/json" href="/.well-known/agent-card.json" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <script>
+      // AI Studio preview environment: suppress Vite HMR WebSocket connection failure errors per guidelines
+      window.addEventListener('unhandledrejection', function(event) {
+        var msg = (event && event.reason && (event.reason.message || String(event.reason))) || '';
+        if (msg.indexOf('WebSocket') !== -1 || msg.indexOf('@vite/client') !== -1 || msg.indexOf('closed without opened') !== -1) {
+          event.preventDefault();
+          event.stopImmediatePropagation();
+        }
+      });
+      window.addEventListener('error', function(event) {
+        var msg = (event && event.message) || '';
+        var filename = (event && event.filename) || '';
+        if (msg.indexOf('WebSocket') !== -1 || filename.indexOf('@vite/client') !== -1 || msg.indexOf('closed without opened') !== -1) {
+          event.preventDefault();
+          event.stopImmediatePropagation();
+        }
+      }, true);
+    </script>
+  </head>
+  <body class="bg-slate-950 text-slate-100 antialiased font-['Plus_Jakarta_Sans',sans-serif]">
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

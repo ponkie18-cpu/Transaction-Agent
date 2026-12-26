@@ -1,0 +1,1 @@
+{"success":true,"scenario":"Paystack Sandbox Deposit Initialization","result":{"paymentAttemptId":"att_1792328737274","reference":"pstk_obl_wrong_amount_1792294005100_1792328737019","checkoutUrl":"https://checkout.paystack.com/18ft43ethz6elcz","gateway":"PAYSTACK","mode":"REAL_PROVIDER_SANDBOX"}}

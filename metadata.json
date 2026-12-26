@@ -1,0 +1,6 @@
+{
+  "name": "Transaction Trust Agent",
+  "description": "Open, browser-native settlement boundary, versioned offer digest, Web Crypto SHA-256 audit chain, and POPIA privacy agent. Optional Express backend adapter available for live payment webhooks.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

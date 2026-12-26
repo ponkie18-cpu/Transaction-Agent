@@ -1,0 +1,279 @@
+{
+  "$schema": "https://openagenticweb.org/schemas/agent-card-v1.json",
+  "specVersion": "open-agentic-web/0.1",
+  "id": "urn:agent:transaction-trust-agent:v1",
+  "name": "Transaction Trust Agent",
+  "description": "Zero-dependency, browser-loadable deterministic trust runtime for versioned commerce offers, BigInt integer-cent pricing, non-settlement redirect enforcement, Web Crypto SHA-256 audit chaining, and POPIA Section 23/24 privacy redaction.",
+  "version": "1.0.0",
+  "runtime": {
+    "format": "esm",
+    "moduleUrl": "/runtime.js",
+    "browserGlobal": "window.__transactionTrustAgent",
+    "readyEvent": "transaction-trust-agent:ready",
+    "registerActionsCompat": [
+      "window.agenticWeb.registerActions",
+      "window.openAgenticWeb.registerActions",
+      "window.registerActions"
+    ],
+    "requiresBackend": false,
+    "dependencies": []
+  },
+  "discovery": {
+    "agentCardUrl": "/.well-known/agent-card.json",
+    "interactiveBridge": "#agent-bridge"
+  },
+  "capabilities": {
+    "deterministicPricing": true,
+    "versionedOfferDigests": true,
+    "nonSettlementRedirectGuard": true,
+    "webCryptoAuditChaining": true,
+    "popiaRedaction": true,
+    "optionalByokLlm": true,
+    "offlineFallback": true
+  },
+  "trustBoundaries": {
+    "integerCentBigIntMath": "All subtotal, VAT, deposit, and balance calculations use BigInt minor units with half-up integer rounding. Floating-point arithmetic is prohibited.",
+    "supersededOfferRejection": "Revising a non-DRAFT offer creates a new version and marks the prior non-accepted version SUPERSEDED. Acceptance checks active version pointer, status, expiry, and SHA-256 digest.",
+    "redirectsNeverSettle": "Browser redirects, callback query strings, screenshots, customer messages, and buyer-approval tokens are strictly SUPPORTING_ONLY and can never transition an obligation to PAID.",
+    "emulatorProofsRejected": "Payment attempts marked LOCAL_TEST_EMULATOR or using emulator-checkout URLs cannot settle obligations.",
+    "verifiedSettlementRequired": "Only explicit server-verified proof (REAL_PROVIDER_SANDBOX or REAL_PROVIDER_LIVE) with matching reference, exact amountCents, exact currency, and terminal status (charge.success/success, COMPLETED, or PAID/MARKED_AS_PAID) may settle.",
+    "webCryptoSha256Chaining": "Audit events are chained via standard Web Crypto API crypto.subtle.digest('SHA-256', ...) with zero Node built-ins.",
+    "popiaPreservesFinancialTotals": "POPIA Section 24 redaction pseudonymizes PII and message text while strictly preserving statutory financial obligations, totals, and SHA-256 audit-chain integrity.",
+    "zeroBundledSecrets": "The browser runtime bundle contains zero API keys, webhook secrets, or server SDKs."
+  },
+  "actions": [
+    {
+      "name": "calculate_offer_totals",
+      "description": "Compute deterministic integer-cent subtotal, VAT, total, deposit, and balance splits using BigInt minor-unit arithmetic.",
+      "async": false,
+      "handler": "window.__transactionTrustAgent.actions.calculate_offer_totals",
+      "inputSchema": {
+        "type": "object",
+        "required": ["lineItems"],
+        "properties": {
+          "lineItems": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["name", "description", "quantity", "unitPriceCents"],
+              "properties": {
+                "id": { "type": "string" },
+                "rateCardItemId": { "type": "string" },
+                "name": { "type": "string" },
+                "description": { "type": "string" },
+                "quantity": { "type": "integer", "minimum": 1 },
+                "unitPriceCents": { "type": "integer", "minimum": 0 }
+              }
+            }
+          },
+          "vatRate": { "type": "number", "default": 15, "minimum": 0 },
+          "depositPercentage": { "type": "number", "default": 50, "minimum": 0 },
+          "currency": { "type": "string", "default": "ZAR" }
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "required": [
+          "lineItems",
+          "subtotalCents",
+          "vatRate",
+          "vatCents",
+          "totalCents",
+          "depositPercentage",
+          "depositCents",
+          "balanceCents",
+          "currency"
+        ],
+        "properties": {
+          "lineItems": { "type": "array" },
+          "subtotalCents": { "type": "integer" },
+          "vatRate": { "type": "number" },
+          "vatCents": { "type": "integer" },
+          "totalCents": { "type": "integer" },
+          "depositPercentage": { "type": "number" },
+          "depositCents": { "type": "integer" },
+          "balanceCents": { "type": "integer" },
+          "currency": { "type": "string" }
+        }
+      }
+    },
+    {
+      "name": "verify_offer_version",
+      "description": "Validate an offer version against the active version pointer, lifecycle status, expiry window, and recomputed Web Crypto SHA-256 content digest.",
+      "async": true,
+      "handler": "window.__transactionTrustAgent.actions.verify_offer_version",
+      "inputSchema": {
+        "type": "object",
+        "required": ["offer"],
+        "properties": {
+          "offer": { "type": "object" },
+          "activeOfferVersionId": { "type": "string" },
+          "expectedDigest": { "type": "string" },
+          "requireStatus": {
+            "type": "string",
+            "enum": ["DRAFT", "OWNER_APPROVED", "DISPATCHED", "CUSTOMER_ACCEPTED", "SUPERSEDED", "REJECTED"]
+          },
+          "nowIso": { "type": "string", "format": "date-time" }
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "required": ["isValid"],
+        "properties": {
+          "isValid": { "type": "boolean" },
+          "code": {
+            "type": "string",
+            "enum": [
+              "OK",
+              "OFFER_NOT_FOUND",
+              "OFFER_SUPERSEDED",
+              "NOT_ACTIVE_VERSION",
+              "INVALID_STATUS",
+              "OFFER_EXPIRED",
+              "CONTENT_TAMPER_DETECTED"
+            ]
+          },
+          "reason": { "type": "string" },
+          "expectedDigest": { "type": "string" },
+          "actualDigest": { "type": "string" }
+        }
+      }
+    },
+    {
+      "name": "check_settlement_boundary",
+      "description": "Enforce the non-settlement redirect guard so callbacks, screenshots, messages, buyer approvals, and emulator attempts never mark obligations PAID.",
+      "async": false,
+      "handler": "window.__transactionTrustAgent.actions.check_settlement_boundary",
+      "inputSchema": {
+        "type": "object",
+        "required": ["provider", "evidenceType", "obligation"],
+        "properties": {
+          "provider": { "type": "string", "enum": ["PAYSTACK", "PAYPAL_ORDERS", "PAYPAL_INVOICE"] },
+          "evidenceType": {
+            "type": "string",
+            "enum": [
+              "SETTLEMENT_VERIFIED",
+              "SUPPORTING_REDIRECT",
+              "SUPPORTING_MESSAGE",
+              "SUPPORTING_SCREENSHOT",
+              "SUPPORTING_BUYER_APPROVAL"
+            ]
+          },
+          "mode": {
+            "type": "string",
+            "enum": ["REAL_PROVIDER_SANDBOX", "REAL_PROVIDER_LIVE", "LOCAL_TEST_EMULATOR"]
+          },
+          "providerReference": { "type": "string" },
+          "checkoutUrl": { "type": "string" },
+          "verifiedStatus": { "type": "string" },
+          "verifiedAmountCents": { "type": "integer" },
+          "verifiedCurrency": { "type": "string" },
+          "serverVerified": { "type": "boolean" },
+          "rawPayloadText": { "type": "string" },
+          "obligation": {
+            "type": "object",
+            "required": ["id", "amountCents", "currency", "status"],
+            "properties": {
+              "id": { "type": "string" },
+              "amountCents": { "type": "integer" },
+              "currency": { "type": "string" },
+              "status": {
+                "type": "string",
+                "enum": ["UNPAID", "PENDING_CONFIRMATION", "PAID", "REFUNDED", "DISPUTED"]
+              }
+            }
+          }
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "required": ["canSettle", "resultingObligationStatus", "classification", "errors", "reason"],
+        "properties": {
+          "canSettle": { "type": "boolean" },
+          "resultingObligationStatus": { "type": "string" },
+          "classification": { "type": "string", "enum": ["SETTLEMENT_ALLOWED", "SUPPORTING_ONLY", "REJECTED"] },
+          "errors": { "type": "array", "items": { "type": "string" } },
+          "reason": { "type": "string" }
+        }
+      }
+    },
+    {
+      "name": "redact_pii_popia",
+      "description": "Execute POPIA Section 24 PII de-identification using Web Crypto SHA-256 pseudonymization while strictly preserving financial obligations, totals, and audit-chain integrity.",
+      "async": true,
+      "handler": "window.__transactionTrustAgent.actions.redact_pii_popia",
+      "inputSchema": {
+        "type": "object",
+        "required": ["customerId", "customers", "messages", "transactions", "obligations", "privacyRequests", "auditEvents"],
+        "properties": {
+          "customerId": { "type": "string" },
+          "customers": { "type": "array" },
+          "messages": { "type": "array" },
+          "transactions": { "type": "array" },
+          "obligations": { "type": "array" },
+          "privacyRequests": { "type": "array" },
+          "auditEvents": { "type": "array" },
+          "reason": { "type": "string" }
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "required": [
+          "status",
+          "customerId",
+          "pseudonymizedToken",
+          "redactedRecordsCount",
+          "preservedFinancialRecordsCount",
+          "preservedTotalCents",
+          "customers",
+          "messages",
+          "obligations",
+          "privacyRequests",
+          "auditEvents"
+        ],
+        "properties": {
+          "status": { "type": "string", "enum": ["COMPLETED"] },
+          "customerId": { "type": "string" },
+          "pseudonymizedToken": { "type": "string" },
+          "redactedRecordsCount": { "type": "integer" },
+          "preservedFinancialRecordsCount": { "type": "integer" },
+          "preservedTotalCents": { "type": "integer" }
+        }
+      }
+    },
+    {
+      "name": "verify_audit_chain",
+      "description": "Verify every SHA-256 hash chain link and event digest across the activity log using the standard browser Web Crypto API.",
+      "async": true,
+      "handler": "window.__transactionTrustAgent.actions.verify_audit_chain",
+      "inputSchema": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "required": ["id", "actor", "action", "detail", "previousHash", "hash", "timestamp"],
+          "properties": {
+            "id": { "type": "string" },
+            "businessId": { "type": "string" },
+            "transactionId": { "type": "string" },
+            "actor": { "type": "string" },
+            "action": { "type": "string" },
+            "detail": { "type": "string" },
+            "previousHash": { "type": "string" },
+            "hash": { "type": "string" },
+            "timestamp": { "type": "string" }
+          }
+        }
+      },
+      "outputSchema": {
+        "type": "object",
+        "required": ["isValid", "totalEvents", "details"],
+        "properties": {
+          "isValid": { "type": "boolean" },
+          "totalEvents": { "type": "integer" },
+          "tamperedEventId": { "type": "string" },
+          "details": { "type": "string" }
+        }
+      }
+    }
+  ]
+}
