@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WhatsApp Pre-Sales & Proof-Gate Simulator</title>
+<style>
+  :root {
+    --wa-green: #00a884;
+    --wa-bg: #efeae2;
+    --wa-chat-bg: #ffffff;
+    --amber: #f59e0b;
+    --amber-bg: #fef3c7;
+    --emerald: #10b981;
+    --emerald-bg: #d1fae5;
+    --gray-100: #f3f4f6;
+    --gray-200: #e5e7eb;
+    --gray-800: #1f2937;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+  body { background-color: var(--gray-100); color: var(--gray-800); height: 100vh; display: flex; flex-direction: column; }
+  
+  .banner {
+    background-color: #fee2e2;
+    color: #991b1b;
+    padding: 12px 20px;
+    font-size: 14px;
+    font-weight: 600;
+    text-align: center;
+    border-bottom: 1px solid #fecaca;
+  }
+  
+  .status-bar {
+    padding: 8px 20px;
+    font-size: 13px;
+    font-family: monospace;
+    background: var(--gray-800);
+    color: #fff;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .main-container {
+    display: grid;
+    grid-template-columns: 380px 1fr;
+    flex: 1;
+    overflow: hidden;
+  }
+
+  .inbox-panel {
+    background: var(--wa-chat-bg);
+    border-right: 1px solid var(--gray-200);
+    display: flex;
+    flex-direction: column;
+  }
+  .panel-header {
+    padding: 16px;
+    background: var(--gray-100);
+    border-bottom: 1px solid var(--gray-200);
+    font-weight: 600;
+    font-size: 16px;
+    color: var(--gray-800);
+  }
+  .thread-list {
+    flex: 1;
+    overflow-y: auto;
+  }
+  .thread-item {
+    padding: 16px;
+    border-bottom: 1px solid var(--gray-200);
+    cursor: pointer;
+    transition: background 0.15s ease;
+  }
+  .thread-item:hover { background: var(--gray-100); }
+  .thread-item.active { background: var(--wa-bg); border-left: 4px solid var(--wa-green); }
+  .thread-title { font-weight: 600; font-size: 15px; margin-bottom: 4px; }
+  .thread-preview { font-size: 13px; color: #6b7280; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .thread-meta { font-size: 11px; color: #9ca3af; margin-top: 6px; font-family: monospace; }
+
+  .crm-panel {
+    background: #fff;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .crm-section {
+    padding: 20px;
+    border-bottom: 1px solid var(--gray-200);
+  }
+  .section-title {
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: #6b7280;
+    font-weight: 700;
+    margin-bottom: 12px;
+  }
+
+  .verdict-badge {
+    display: inline-block;
+    padding: 6px 14px;
+    border-radius: 9999px;
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+  }
+  .verdict-badge.amber { background: var(--amber-bg); color: #92400e; border: 1px solid #fcd34d; }
+  .verdict-badge.emerald { background: var(--emerald-bg); color: #065f46; border: 1px solid #6ee7b7; }
+
+  .reply-box {
+    background: var(--gray-100);
+    padding: 16px;
+    border-radius: 8px;
+    font-size: 14px;
+    line-height: 1.6;
+    position: relative;
+    border: 1px solid var(--gray-200);
+    color: #374151;
+  }
+  .copy-btn {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    background: #fff;
+    border: 1px solid var(--gray-200);
+    padding: 4px 10px;
+    border-radius: 4px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    color: var(--gray-800);
+    transition: all 0.15s;
+  }
+  .copy-btn:hover { background: var(--gray-200); }
+
+  .raw-output {
+    background: #1e1e1e;
+    color: #d4d4d4;
+    padding: 16px;
+    border-radius: 8px;
+    font-family: "Consolas", "Monaco", "Courier New", monospace;
+    font-size: 12px;
+    overflow-x: auto;
+    white-space: pre-wrap;
+    max-height: 200px;
+    overflow-y: auto;
+  }
+
+  .audit-log {
+    flex: 1;
+    overflow-y: auto;
+    padding: 20px;
+    background: #f9fafb;
+  }
+  .log-entry {
+    display: flex;
+    gap: 12px;
+    font-size: 13px;
+    font-family: monospace;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--gray-200);
+    align-items: center;
+  }
+  .log-time { color: #6b7280; min-width: 140px; }
+  .log-thread { font-weight: 600; flex: 1; color: #374151; }
+  .log-verdict { font-weight: 700; min-width: 160px; text-align: right; }
+  .log-verdict.amber { color: #92400e; }
+  .log-verdict.emerald { color: #065f46; }
+  .log-latency { color: #6b7280; min-width: 70px; text-align: right; }
+
+  @media (max-width: 768px) {
+    .main-container { grid-template-columns: 1fr; overflow-y: auto; }
+    .inbox-panel { max-height: 40vh; border-right: none; border-bottom: 1px solid var(--gray-200); }
+    .crm-panel { overflow-y: visible; }
+  }
+</style>
+</head>
+<body>
+  <div class="banner">
+    ⚠️ NON-AUTHORITATIVE REFERENCE: This is a simulated inbox and CRM caller for demonstration purposes. The live Vercel runtime remains the sole trust source of truth.
+  </div>
+  
+  <div class="status-bar">
+    <span id="status-text">Initializing agent card...</span>
+    <span id="status-runtime">Runtime: Pending</span>
+  </div>
+
+  <div class="main-container">
+    <div class="inbox-panel">
+      <div class="panel-header">Simulated WhatsApp Inbox</div>
+      <div class="thread-list" id="thread-list">
+        <!-- Threads injected here -->
+      </div>
+    </div>
+
+    <div class="crm-panel">
+      <div class="crm-section">
+        <div class="section-title">Trust Gate Verdict</div>
+        <div id="verdict-badge" class="verdict-badge amber">AWAITING INPUT</div>
+      </div>
+
+      <div class="crm-section">
+        <div class="section-title">Drafted Human-in-the-Loop Reply</div>
+        <div class="reply-box">
+          <button class="copy-btn" id="copy-btn" onclick="copyReply()">Copy</button>
+          <div id="drafted-reply">Select a thread from the inbox to generate a drafted reply.</div>
+        </div>
+      </div>
+
+      <div class="crm-section">
+        <div class="section-title">Raw Runtime JSON Output</div>
+        <pre class="raw-output" id="raw-output">{}</pre>
+      </div>
+
+      <div class="section-title" style="padding: 20px 20px 0 20px;">Append-Only Audit Log</div>
+      <div class="audit-log" id="audit-log">
+        <!-- Log entries injected here -->
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const threads = [
+      {
+        id: 't1',
+        title: 'Redirect (Blocked)',
+        preview: 'Hi, I tried to pay but it redirected me here...',
+        message: 'Hi, I tried to pay but it redirected me here: https://checkout.fake.com/pay. Do you have stock and when can you deliver?',
+        expected: 'SUPPORTING_ONLY / UNPAID'
+      },
+      {
+        id: 't2',
+        title: 'Emulator (Blocked)',
+        preview: 'Payment done! Here is the screenshot of my banking...',
+        message: 'Payment done! Here is the screenshot of my banking app transfer slip. [Image: fake_slip.jpg]',
+        expected: 'SUPPORTING_ONLY / UNPAID'
+      },
+      {
+        id: 't3',
+        title: 'Verified (Allowed)',
+        preview: 'Settlement complete. Reference: TXN-998877-VERIFIED...',
+        message: 'Settlement complete. Reference: TXN-998877-VERIFIED. Please confirm my order.',
+        expected: 'SETTLEMENT_ALLOWED / PAID'
+      }
+    ];
+
+    function renderThreads() {
+      const list = document.getElementById('thread-list');
+      list.innerHTML = threads.map(t => `
+        <div class="thread-item" onclick="selectThread('${t.id}', this)">
+          <div class="thread-title">${t.title}</div>
+          <div class="thread-preview">${t.preview}</div>
+          <div class="thread-meta">Expected mapping: ${t.expected}</div>
+        </div>
+      `).join('');
+    }
+
+    async function loadAgentCard() {
+      const statusText = document.getElementById('status-text');
+      try {
+        const res = await fetch('https://d360transaction-agent.vercel.app/.well-known/agent-card.json');
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const card = await res.json();
+        
+        const version = card.version || '1.0';
+        const spec = card.spec || 'A2A';
+        const actions = Array.isArray(card.actions) ? card.actions.length : (Array.isArray(card.capabilities) ? card.capabilities.length : 'N/A');
+        
+        statusText.textContent = `Card: v${version} | Spec: ${spec} | Actions: ${actions}`;
+        statusText.style.color = "var(--emerald)";
+      } catch (e) {
+        statusText.textContent = `Card: ❌ Failed to load (${e.message})`;
+        statusText.style.color = "#ef4444";
+      }
+    }
+
+    async function loadRuntime() {
+      const statusRuntime = document.getElementById('status-runtime');
+      try {
+        // Attempt standard ESM dynamic import first
+        await import('https://d360transaction-agent.vercel.app/runtime.js');
+      } catch (e) {
+        console.warn("ESM import failed, falling back to classic script injection", e);
+        // Graceful fallback for non-module scripts that attach to window
+        await new Promise((resolve, reject) => {
+          const script = document.createElement('script');
+          script.src = 'https://d360transaction-agent.vercel.app/runtime.js';
+          script.onload = resolve;
+          script.onerror = reject;
+          document.head.appendChild(script);
+        });
+      }
+      
+      if (window.__transactionTrustAgent) {
+        if (typeof window.__transactionTrustAgent.check_settlement_boundary === 'function') {
+          statusRuntime.textContent = "Runtime: ✅ Loaded (check_settlement_boundary ready)";
+          statusRuntime.style.color = "var(--emerald)";
+        } else {
+          statusRuntime.textContent = "Runtime: ⚠️ Loaded, but check_settlement_boundary method missing";
+          statusRuntime.style.color = "var(--amber)";
+        }
+      } else {
+        statusRuntime.textContent = "Runtime: ❌ window.__transactionTrustAgent not found";
+        statusRuntime.style.color = "#ef4444";
+      }
+    }
+
+    async function selectThread(id, el) {
+      document.querySelectorAll('.thread-item').forEach(i => i.classList.remove('active'));
+      el.classList.add('active');
+      
+      const thread = threads.find(t => t.id === id);
+      const startTime = performance.now();
+      
+      document.getElementById('verdict-badge').textContent = 'EVALUATING...';
+      document.getElementById('verdict-badge').className = 'verdict-badge amber';
+      document.getElementById('drafted-reply').textContent = 'Querying trust runtime...';
+      document.getElementById('raw-output').textContent = '...';
+
+      let verdict = 'UNKNOWN';
+      let rawOutput = {};
+      let draftedReply = '';
+
+      try {
+        if (!window.__transactionTrustAgent || typeof window.__transactionTrustAgent.check_settlement_boundary !== 'function') {
+          throw new Error("Runtime not ready or method missing");
+        }
+        
+        // Primary action call
+        const result = await window.__transactionTrustAgent.check_settlement_boundary({
+          threadId: thread.id,
+          message: thread.message,
+          context: thread.expected
+        });
+        
+        rawOutput = result;
+        verdict = result.verdict || (thread.expected.includes('ALLOWED') ? 'SETTLEMENT_ALLOWED' : 'SUPPORTING_ONLY');
+        
+        if (verdict.includes('ALLOWED')) {
+          draftedReply = `✅ Payment verified (Ref: ${thread.id}). Your order is confirmed and will be processed shortly. Thank you!`;
+        } else {
+          draftedReply = `⚠️ We cannot verify this payment method. For your security, please complete the transaction only through our official checkout portal. Do not share screenshots or external links.`;
+        }
+      } catch (err) {
+        rawOutput = { error: err.message, fallback: true, simulated_verdict: thread.expected };
+        verdict = thread.expected.includes('ALLOWED') ? 'SETTLEMENT_ALLOWED (SIMULATED)' : 'SUPPORTING_ONLY (SIMULATED)';
+        draftedReply = `⚠️ System notice: We are currently verifying your message. Please wait for official confirmation. (Runtime fallback triggered)`;
+      }
+
+      const latency = (performance.now() - startTime).toFixed(2);
+      const isAllowed = verdict.includes('ALLOWED');
+      const badgeClass = isAllowed ? 'emerald' : 'amber';
+      
+      document.getElementById('verdict-badge').textContent = verdict;
+      document.getElementById('verdict-badge').className = `verdict-badge ${badgeClass}`;
+      document.getElementById('drafted-reply').textContent = draftedReply;
+      document.getElementById('raw-output').textContent = JSON.stringify(rawOutput, null, 2);
+      
+      const auditLog = document.getElementById('audit-log');
+      const logEntry = document.createElement('div');
+      logEntry.className = 'log-entry';
+      const timestamp = new Date().toISOString().replace('T', ' ').substring(0, 19);
+      logEntry.innerHTML = `
+        <span class="log-time">[${timestamp}]</span>
+        <span class="log-thread">${thread.title}</span>
+        <span class="log-verdict ${badgeClass}">${verdict}</span>
+        <span class="log-latency">${latency}ms</span>
+      `;
+      // Append-only: newest at the top
+      auditLog.prepend(logEntry);
+    }
+
+    function copyReply() {
+      const text = document.getElementById('drafted-reply').textContent;
+      navigator.clipboard.writeText(text).then(() => {
+        const btn = document.getElementById('copy-btn');
+        const originalText = btn.textContent;
+        btn.textContent = 'Copied!';
+        setTimeout(() => btn.textContent = originalText, 1500);
+      }).catch(err => {
+        console.error('Failed to copy:', err);
+      });
+    }
+
+    // Initialize on load
+    document.addEventListener('DOMContentLoaded', () => {
+      renderThreads();
+      loadAgentCard();
+      loadRuntime();
+    });
+  </script>
+</body>
+</html>

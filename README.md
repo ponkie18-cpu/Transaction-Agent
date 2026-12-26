@@ -58,3 +58,6 @@ Static deployment uses `vercel.json` to serve `dist/` with `Access-Control-Allow
 ## License
 
 MIT — see [`LICENSE`](./LICENSE).
+
+### WhatsApp Pre-Sales & Proof-Gate Simulator (Reference Caller)
+Standalone non-authoritative demo at `examples/whatsapp-simulator.html`. It fetches `https://d360transaction-agent.vercel.app/.well-known/agent-card.json`, loads `/runtime.js`, maps three WhatsApp pre-sales threads (Redirect, Emulator, Verified) into `check_settlement_boundary`, and renders a human-in-the-loop CRM reply + audit log. The live Vercel deployment remains the sole trust source of truth.
