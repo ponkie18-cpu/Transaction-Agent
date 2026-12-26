@@ -1772,7 +1772,7 @@ export default function PilotValidationDashboard({
               <div className="pt-2 border-t border-slate-900 text-[10px] text-slate-400 space-y-1">
                 <span className="text-slate-500 font-bold block">Enforced Server-Side Only Secrets:</span>
                 <ul className="list-disc pl-4 space-y-0.5 text-slate-300">
-                  <li>Gemini API Keys (<code className="text-amber-300 font-mono">AIza...</code>) — Proxied server-side only via <code className="text-cyan-300 font-mono">/api/gemini/*</code>.</li>
+                  <li>Gemini API Keys (<code className="text-amber-300 font-mono">AIza...</code>) — Illustrative placeholder only — runs in offline deterministic mode by default; optional BYOK in-session (no server-side proxy).</li>
                   <li>Paystack Secret Keys (<code className="text-amber-300 font-mono">sk_live_... / sk_test_...</code>) — Stored strictly in environment.</li>
                   <li>PayPal Client Secrets & Access Tokens — Authenticated server-to-server.</li>
                   <li>WhatsApp Business Tokens & Webhook Secrets — Stored in backend environment.</li>
